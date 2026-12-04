@@ -49,7 +49,9 @@ export function useGame(address: string | null) {
     const [p, h, hist, claim] = await Promise.all([
       getPlayer(address),
       getHand(address),
-      getHistory(address, 10),
+      // Old plays may be archived, which makes the simulation fail; the rest
+      // of the state must still load.
+      getHistory(address, 10).catch(() => [] as PlayRecord[]),
       canClaim(address),
     ]);
     if (isStale()) return;
