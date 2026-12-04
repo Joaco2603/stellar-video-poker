@@ -1,6 +1,6 @@
 import {
   Client,
-  Errors,
+
   type BestPlay,
   type GlobalStats,
   type Hand,
@@ -11,16 +11,6 @@ import { CONTRACT_ID, NETWORK_PASSPHRASE, RPC_URL } from "./config";
 import { signWithFreighter } from "./wallet";
 
 export type { BestPlay, GlobalStats, Hand, PlayRecord, PlayerStats };
-
-const FRIENDLY_ERRORS: Record<string, string> = {
-  InvalidBet: "Bet must be between 1 and 5 credits.",
-  InsufficientCredits: "Not enough credits for that bet.",
-  HandInProgress: "Finish your current hand first.",
-  NoActiveHand: "Your hand expired. Deal a new one.",
-  InvalidHolds: "Pick holds for exactly five cards.",
-  FaucetCooldown: "Free credits are cooling down. Come back tomorrow.",
-  FaucetNotNeeded: "You still have credits to play.",
-};
 
 export class GameError extends Error {}
 
@@ -42,8 +32,8 @@ interface ContractResult<T> {
 
 function unwrap<T>(result: ContractResult<T>): T {
   if (result.isErr()) {
-    const code = result.unwrapErr().message;
-    throw new GameError(FRIENDLY_ERRORS[code] ?? code);
+    // The bindings carry the contract error's doc comment as a readable message.
+    throw new GameError(result.unwrapErr().message);
   }
   return result.unwrap();
 }
@@ -98,4 +88,3 @@ export async function getBestPlay(): Promise<BestPlay | undefined> {
   return (await client().best_play()).result;
 }
 
-export { Errors };
