@@ -34,49 +34,49 @@ export function Table(props: Props) {
       ? Math.max(0, Math.round(((hand.expires_ledger - props.latestLedger) * SECONDS_PER_LEDGER) / 60))
       : undefined;
 
+  const won = phase === "result" && !!lastPlay && lastPlay.payout > 0;
+  const centerLabel = phase === "result" ? "Payout" : "Bet";
+  const centerValue =
+    phase === "result" ? lastPlay!.payout : phase === "holding" ? hand!.bet : bet;
+
   return (
     <section className="table" aria-live="polite">
-      <div className="table__status">
-        {phase === "betting" && "Place your bet and deal."}
-        {phase === "holding" && (
-          <>
-            Tap the cards you want to <strong>hold</strong>, then draw.
-            {minutesLeft !== undefined && (
-              <span className="ttl-chip" title="Stored in temporary storage with a 720-ledger TTL">
-                ⏳ hand expires in ~{minutesLeft} min
-              </span>
-            )}
-          </>
-        )}
-        {phase === "result" && lastPlay && (
-          <span className={lastPlay.payout > 0 ? "win" : "lose"}>
-            {HAND_NAMES[lastPlay.rank]}
-            {lastPlay.payout > 0 ? ` — you win ${lastPlay.payout} credits!` : " — better luck next hand."}
-          </span>
-        )}
+      <div className="table__pot">
+        <span className="table__pot-label">
+          <span aria-hidden>◎</span> {centerLabel}
+        </span>
+        <span className={`table__pot-value${won ? " table__pot-value--win" : ""}`}>{centerValue}</span>
       </div>
 
-      <div className="hand">
-        {cards.map((card, i) => (
-          <PlayingCard
-            key={`${i}-${card}`}
-            card={card}
-            held={phase === "holding" && holds[i]}
-            replaced={phase === "result" && !lastPlay!.held[i]}
-            onToggle={phase === "holding" && !busy ? () => props.onToggleHold(i) : undefined}
-          />
-        ))}
+      <div className="table__felt">
+        <div className="table__status">
+          {phase === "betting" && <span className="badge">Place your bet</span>}
+          {phase === "holding" && <span className="badge badge--accent">Tap cards to hold</span>}
+          {phase === "result" && lastPlay && (
+            <span className={`badge ${won ? "badge--win" : "badge--lose"}`}>
+              {HAND_NAMES[lastPlay.rank]}
+              {won ? ` · +${lastPlay.payout}` : ""}
+            </span>
+          )}
+        </div>
+
+        <div className="hand">
+          {cards.map((card, i) => (
+            <PlayingCard
+              key={`${i}-${card}`}
+              card={card}
+              held={phase === "holding" && holds[i]}
+              replaced={phase === "result" && !lastPlay!.held[i]}
+              onToggle={phase === "holding" && !busy ? () => props.onToggleHold(i) : undefined}
+            />
+          ))}
+        </div>
       </div>
 
-      <div className="controls">
-        {phase === "holding" ? (
-          <button type="button" className="btn btn--primary" disabled={!!busy} onClick={props.onDraw}>
-            Draw
-          </button>
-        ) : (
-          <>
+      <div className="table__bar">
+        <div className="table__bar-left">
+          {phase !== "holding" && (
             <div className="bet" role="group" aria-label="Bet">
-              <span>Bet</span>
               {Array.from({ length: MAX_BET }, (_, i) => i + 1).map((value) => (
                 <button
                   key={value}
@@ -90,17 +90,39 @@ export function Table(props: Props) {
                 </button>
               ))}
             </div>
+          )}
+        </div>
+
+        <div className="table__bar-center">
+          {phase === "holding" ? (
+            <button type="button" className="action action--draw" disabled={!!busy} onClick={props.onDraw}>
+              <span aria-hidden>⇄</span> Draw
+            </button>
+          ) : (
             <button
               type="button"
-              className="btn btn--primary"
+              className="action action--deal"
               disabled={!!busy || bet > credits}
               onClick={() => props.onDeal(bet)}
             >
-              Deal
+              <span aria-hidden>▶</span> Deal
             </button>
-          </>
-        )}
+          )}
+        </div>
+
+        <div className="table__bar-right">
+          <div className="bank">
+            <span className="bank__label">Your bank</span>
+            <span className="bank__value">{credits}</span>
+          </div>
+          {phase === "holding" && minutesLeft !== undefined && (
+            <span className="timer" title="Stored in temporary storage with a 720-ledger TTL">
+              Your turn <small>~{minutesLeft} min</small>
+            </span>
+          )}
+        </div>
       </div>
+
       {busy && <p className="busy">{busy} Confirm in Freighter if asked.</p>}
     </section>
   );

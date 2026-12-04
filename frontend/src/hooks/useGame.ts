@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   canClaim,
   claimCredits,
@@ -33,6 +33,9 @@ export function useGame(address: string | null) {
   const [holds, setHolds] = useState<boolean[]>(NO_HOLDS);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The wallet account can change while a refresh is in flight; responses for
+  // a previous account must not overwrite the current one's state.
+  const currentAddress = useRef(address);
 
   const phase: Phase = hand ? "holding" : lastPlay ? "result" : "betting";
 
@@ -41,25 +44,32 @@ export function useGame(address: string | null) {
     setGlobal(g);
     setBest(b);
     if (!address) return;
+    const isStale = () => currentAddress.current !== address;
 
     const [p, h, hist, claim] = await Promise.all([
       getPlayer(address),
       getHand(address),
-      getHistory(address, 10),
+      // Old plays may be archived, which makes the simulation fail; the rest
+      // of the state must still load.
+      getHistory(address, 10).catch(() => [] as PlayRecord[]),
       canClaim(address),
     ]);
+    if (isStale()) return;
     setPlayer(p);
     setHand(h);
     setHistory(hist);
     setClaimable(claim);
-    setTtl(await readTtls(address, hist.slice(0, 5).map((play) => play.index)));
+    const ttls = await readTtls(address, hist.slice(0, 5).map((play) => play.index));
+    if (isStale()) return;
+    setTtl(ttls);
   }, [address]);
 
   useEffect(() => {
+    currentAddress.current = address;
     setLastPlay(undefined);
     setHolds(NO_HOLDS);
     refresh().catch((e) => setError(String(e)));
-  }, [refresh]);
+  }, [address, refresh]);
 
   const run = useCallback(
     async (label: string, action: () => Promise<void>) => {
