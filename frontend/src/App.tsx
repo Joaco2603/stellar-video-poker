@@ -1,122 +1,119 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { PayTable } from "./components/PayTable";
+import { PlayHistory } from "./components/PlayHistory";
+import { Scoreboard } from "./components/Scoreboard";
+import { Table } from "./components/Table";
+import { TtlPanel } from "./components/TtlPanel";
+import { useGame } from "./hooks/useGame";
+import { useWallet } from "./hooks/useWallet";
+import { CONTRACT_ID, STARTING_CREDITS } from "./lib/config";
 
-function App() {
-  const [count, setCount] = useState(0)
+const short = (address: string) => `${address.slice(0, 5)}…${address.slice(-5)}`;
+
+export default function App() {
+  const wallet = useWallet();
+  const game = useGame(wallet.address);
+  const credits = game.player?.credits ?? STARTING_CREDITS;
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="app">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand__logo" aria-hidden>
+            ♠
+          </span>
+          <div>
+            <h1>Stellar Video Poker</h1>
+            <p className="muted small">Jacks or Better · Soroban · Testnet</p>
+          </div>
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+        {wallet.address ? (
+          <div className="wallet">
+            <span className="wallet__address" title={wallet.address}>
+              {short(wallet.address)}
+            </span>
+            <button type="button" className="btn btn--ghost" onClick={wallet.disconnect}>
+              Disconnect
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={wallet.connecting}
+            onClick={wallet.connect}
+          >
+            {wallet.connecting ? "Connecting…" : "Connect Freighter"}
+          </button>
+        )}
+      </header>
+
+      {(wallet.error || game.error) && (
+        <div className="alert" role="alert">
+          {wallet.error ?? game.error}
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+      )}
+
+      <main className="layout">
+        <div className="layout__main">
+          {wallet.address ? (
+            <>
+              <Scoreboard
+                player={game.player}
+                global={game.global}
+                best={game.best}
+                address={wallet.address}
+                claimable={game.claimable}
+                busy={!!game.busy}
+                onClaim={game.claim}
+              />
+              <Table
+                phase={game.phase}
+                hand={game.hand}
+                lastPlay={game.lastPlay}
+                holds={game.holds}
+                credits={credits}
+                busy={game.busy}
+                latestLedger={game.ttl?.latestLedger}
+                onToggleHold={game.toggleHold}
+                onDeal={game.deal}
+                onDraw={game.draw}
+              />
+              <PlayHistory plays={game.history} />
+            </>
+          ) : (
+            <section className="panel welcome">
+              <h2>How to play</h2>
+              <ol>
+                <li>Install Freighter, switch it to Testnet and fund your account with Friendbot.</li>
+                <li>Connect your wallet: you start with {STARTING_CREDITS} free credits.</li>
+                <li>Bet 1–5 credits and deal five cards.</li>
+                <li>Tap the cards you want to hold, then draw to replace the rest.</li>
+                <li>A pair of Jacks or better pays. A Royal Flush at max bet pays 800×!</li>
+              </ol>
+              <p className="muted">
+                Every rule runs in the contract: shuffling, dealing, scoring and paying out. The
+                frontend only shows what the chain says.
+              </p>
+            </section>
+          )}
+        </div>
+        <aside className="layout__side">
+          <PayTable highlight={game.lastPlay?.rank} />
+          <TtlPanel snapshot={game.ttl} />
+        </aside>
+      </main>
+
+      <footer className="footer muted small">
+        Contract{" "}
+        <a
+          href={`https://stellar.expert/explorer/testnet/contract/${CONTRACT_ID}`}
+          target="_blank"
+          rel="noreferrer"
         >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          {short(CONTRACT_ID)}
+        </a>{" "}
+        on Stellar Testnet · credits are play money
+      </footer>
+    </div>
+  );
 }
-
-export default App
