@@ -5,7 +5,7 @@ Deal five cards, keep the ones you like, draw the rest, and get paid by the clas
 
 **Contract (Testnet):** [`CCBJ7P2NDYKISRWFIAT3TW66AMGORMU2FL4DRVHIDWRLQEFQYMXTR4SM`](https://stellar.expert/explorer/testnet/contract/CCBJ7P2NDYKISRWFIAT3TW66AMGORMU2FL4DRVHIDWRLQEFQYMXTR4SM)
 
-**Play it:** _frontend URL goes here after deploy_
+**Play it:** https://stellar-video-poker.vercel.app
 
 ## How to play
 
