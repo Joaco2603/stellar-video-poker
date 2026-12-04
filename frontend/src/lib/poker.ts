@@ -1,6 +1,5 @@
 import {
   Client,
-
   type BestPlay,
   type GlobalStats,
   type Hand,
