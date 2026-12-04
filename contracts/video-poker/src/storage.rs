@@ -31,7 +31,9 @@ pub const PLAY_TTL: u32 = 30 * DAY_IN_LEDGERS;
 pub const HALL_OF_FAME_TTL: u32 = 179 * DAY_IN_LEDGERS;
 pub const HALL_OF_FAME_MIN_RANK: HandRank = HandRank::FourOfAKind;
 
-/// A dealt hand must be drawn within one hour (720 ledgers, the network minimum).
+/// Initial TTL of a dealt hand. 720 ledgers is the current testnet
+/// `min_temp_entry_ttl` network setting, not a protocol constant. The draw
+/// deadline is enforced by `Hand::expires_ledger`, not by this TTL.
 pub const HAND_TTL: u32 = 720;
 
 /// Free credits can be claimed once per day.

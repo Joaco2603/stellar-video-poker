@@ -4,7 +4,7 @@ use super::*;
 use crate::storage::{
     DataKey, FAUCET_COOLDOWN, HALL_OF_FAME_TTL, PLAYER_BUMP_TO, PLAY_TTL,
 };
-use soroban_sdk::testutils::{storage::Persistent, storage::Temporary, Address as _, Ledger};
+use soroban_sdk::testutils::{storage::Instance, storage::Persistent, storage::Temporary, Address as _, Ledger};
 use soroban_sdk::{vec, Env};
 
 struct Setup {
@@ -162,6 +162,35 @@ fn abandoned_hand_expires_and_a_new_one_can_be_dealt() {
     // The bet of the abandoned hand is lost.
     s.client.deal(&s.player, &1);
     assert_eq!(s.client.get_player(&s.player).unwrap().credits, 97);
+}
+
+#[test]
+fn extended_ttl_does_not_keep_an_expired_hand_drawable() {
+    let s = setup();
+    let hand = s.client.deal(&s.player, &1);
+    s.env.as_contract(&s.id, || {
+        s.env
+            .storage()
+            .temporary()
+            .extend_ttl(&DataKey::Hand(s.player.clone()), 10_000, 10_000);
+    });
+
+    advance(&s.env, hand.expires_ledger - 1_000 + 1);
+    assert_eq!(s.client.get_hand(&s.player), None);
+    assert_eq!(
+        s.client.try_draw(&s.player, &hold_all(&s.env)),
+        Err(Ok(Error::NoActiveHand))
+    );
+}
+
+#[test]
+fn deal_bumps_the_instance_ttl() {
+    let s = setup();
+    s.client.deal(&s.player, &1);
+    let ttl = s
+        .env
+        .as_contract(&s.id, || s.env.storage().instance().get_ttl());
+    assert_eq!(ttl, storage::INSTANCE_BUMP_TO);
 }
 
 #[test]
