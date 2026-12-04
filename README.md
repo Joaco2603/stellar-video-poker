@@ -87,8 +87,10 @@ and your last 5 plays.
 | `get_player`, `get_hand`, `get_play`, `get_history`, `can_claim` | Per-player reads. |
 | `global_stats`, `best_play` | Table-wide reads. |
 
-Randomness comes from `env.prng()`, which is seeded from ledger state. It is fine for a play-money game,
-but it is predictable, so it should not be used for real stakes.
+Randomness comes from `env.prng()`, which the host seeds per transaction. It is fine for a play-money game,
+but not for real stakes: validators can influence the seed, and a player can call `deal`/`draw` from a
+wrapper contract that reverts the whole transaction when the cards are bad, retrying until they win.
+That would also let someone fake the `best_play` record. Real value would need commit-reveal or a VRF oracle.
 
 ## Project layout
 
