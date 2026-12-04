@@ -21,11 +21,9 @@ export default function App() {
           <span className="brand__logo" aria-hidden>
             ♠
           </span>
-          <div>
-            <h1>Stellar Video Poker</h1>
-            <p className="muted small">Jacks or Better · Soroban · Testnet</p>
-          </div>
+          <h1>Stellar Video Poker</h1>
         </div>
+        <p className="topbar__table muted small">Table: Jacks or Better · 9/6 · Soroban Testnet</p>
         {wallet.address ? (
           <div className="wallet">
             <span className="wallet__address" title={wallet.address}>
