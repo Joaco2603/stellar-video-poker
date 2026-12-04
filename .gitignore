@@ -1,0 +1,16 @@
+# Rust's output directory
+target
+
+# Local settings
+.soroban
+.stellar
+
+# Node
+node_modules
+dist
+.env*
+!.env.example
+.vercel
+.DS_Store
+# Local agent notes
+odd/
